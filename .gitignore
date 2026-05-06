@@ -1,0 +1,20 @@
+node_modules
+dist
+**/dist
+build
+logs
+*.log
+
+# Keep environment variables out of version control
+.env
+.env.*
+!.env.example
+!.env.development.example
+!.env.production.example
+!.env.test.example
+
+# Keep TLS private material out of VCS
+ssl/*.pem
+.env.development
+.env.production
+.env.test

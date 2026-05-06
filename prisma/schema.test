@@ -1,0 +1,231 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Users {
+  id        String  @id @default(uuid())
+  idName    String? @unique
+  firstName String
+  lastName  String
+  email     String  @unique
+  phone     String? @unique
+  country   String
+  status    Status  @default(ACTIVE)
+  url_image String?
+  password  String
+
+  BlackList TokenBlackList[]
+  UserRoles UserRoles[]
+  Country   Country          @relation(fields: [country], references: [office_id])
+  Tasks     Tasks[]
+
+  Expenses   Expenses[] @relation("users")
+  Approver_1 Expenses[] @relation("approver_1")
+  Approver_2 Expenses[] @relation("approver_2")
+  Approver_3 Expenses[] @relation("approver_3")
+  Approver_4 Expenses[] @relation("approver_4")
+}
+
+model Roles {
+  id        String       @id @default(uuid())
+  name      String       @unique
+  type      RoleTypes    @default(USER)
+  acls_id   String
+  RuleRoles RolesRules[]
+  UserRoles UserRoles[]
+  Acls      Acls         @relation(fields: [acls_id], references: [id])
+}
+
+model UserRoles {
+  id      String @id @default(uuid())
+  user_id String
+  role_id String
+  User    Users  @relation(fields: [user_id], references: [id])
+  Role    Roles  @relation(fields: [role_id], references: [id])
+
+  @@unique([user_id, role_id])
+}
+
+model Acls {
+  id                String  @id @default(uuid())
+  can_read          Boolean @default(true)
+  can_approve       Boolean @default(false)
+  can_edit_profile  Boolean @default(false)
+  can_delete        Boolean @default(false)
+  can_edit_settings Boolean @default(false)
+  weight            Int
+  Roles             Roles[]
+}
+
+model Country {
+  id        String  @id @default(uuid())
+  office_id String  @unique
+  name      String
+  currency  String
+  parent    String?
+
+  Categories Categories[]
+  Users      Users[]
+  Folders      Folders[]
+}
+
+model TokenBlackList {
+  id    String @id @default(uuid())
+  owner String
+  key   String
+  token String
+  Owner Users  @relation(fields: [owner], references: [email])
+}
+
+model Rules {
+  id           String       @id @default(uuid())
+  name         String       @unique
+  categoriesId String?
+  limit        String
+  RuleRoles    RolesRules[]
+  Categories   Categories?  @relation(fields: [categoriesId], references: [code])
+}
+
+model RolesRules {
+  id    String @id @default(uuid())
+  role  String
+  rule  String
+  Roles Roles  @relation(fields: [role], references: [id])
+  Rule  Rules  @relation(fields: [rule], references: [id])
+}
+
+model Categories {
+  id        String     @id @default(uuid())
+  code      String     @unique
+  name      String
+  is_sub    Boolean    @default(false)
+  parent    String?
+  office_id String
+  Office    Country    @relation(fields: [office_id], references: [office_id])
+  Rule      Rules[]
+  Expenses  Expenses[]
+}
+
+model Expenses {
+  id            String        @id @default(uuid())
+  user_id       String
+  report_period String?
+  country       String?
+  merchant      String?
+  category      String?
+  expense_date  String?
+  amount        String?
+  invoice       String?
+  time_code     String?
+  description   String?
+  task_id       String?
+  pin           String?
+  etr           String?
+  file_url      String?
+  status        ExpenseStatus @default(PENDING)
+  log_date      DateTime      @default(now())
+  note          String?
+
+  approver_1 String?
+  approver_2 String?
+  approver_3 String?
+  approver_4 String?
+
+  User       Users       @relation(fields: [user_id], references: [id], name: "users")
+  Approver_1 Users?      @relation(fields: [approver_1], references: [id], name: "approver_1")
+  Approver_2 Users?      @relation(fields: [approver_2], references: [id], name: "approver_2")
+  Approver_3 Users?      @relation(fields: [approver_3], references: [id], name: "approver_3")
+  Approver_4 Users?      @relation(fields: [approver_4], references: [id], name: "approver_4")
+  Category   Categories? @relation(fields: [category], references: [code])
+  Task       Tasks?      @relation(fields: [task_id], references: [id])
+  FolderItem FolderItems?
+}
+
+model Folders {
+  id         String   @id @default(uuid())
+  name String
+  country    String
+  month      String
+  year       String
+  status FolderStatus @default(PENDING)
+
+  created_at DateTime @default(now())
+  Country Country @relation(fields:[country], references:[office_id])
+  FolderItems FolderItems[]
+}
+
+model FolderItems {
+  id         String @id @default(uuid())
+  folder_id String
+  expense_id String @unique
+
+  Folder Folders @relation(fields:[folder_id], references:[id], onDelete: Cascade)
+  Expense Expenses? @relation(fields:[expense_id], references:[id])
+
+  @@unique([folder_id, expense_id])
+}
+
+model Tasks {
+  id         String      @id @default(uuid())
+  name       String
+  value      Int
+  curr_value Int
+  user_id    String
+  due_date   String?
+  date       DateTime    @default(now())
+  reminder   String?
+  type  TasksTypes @default(TRACKED)
+  status     TasksStatus @default(PENDING)
+
+  Expenses Expenses[]
+  User     Users      @relation(fields: [user_id], references: [id])
+}
+
+enum Status {
+  BLOCKED
+  CLOSED
+  ACTIVE
+  DELETED
+}
+
+enum TasksStatus {
+  PENDING
+  DONE
+}
+
+enum FolderStatus {
+  PENDING
+  FORWARDED
+  REIMBURSED
+  APPROVED
+}
+enum ExpenseStatus {
+  APPROVED
+  REIMBURSED
+  REJECTED
+  FORWARDED
+  PENDING
+  DRAFT
+}
+
+enum RoleTypes {
+  USER
+  ADMIN
+  APPROVER
+}
+
+enum TasksTypes {
+  TRACKED
+  NONTRACKED
+}
+enum Permission {
+  GUEST
+  USER
+  S_USER
+  ADMIN
+}

@@ -1,0 +1,119 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id    String @id @default(uuid()) 
+  id_name String? @unique
+  first_name String
+  last_name String
+  email String @unique
+  phone String?
+  status Status @default(ACTIVE)
+  password String
+  url_image String?
+  lastLogin DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+
+  UserRoles UserRoles[]
+  Sessions Sessions[]
+  AppAccess AppAccess[]
+}
+
+model Roles {
+  id        String       @id @default(uuid())
+  name      String       @unique
+  type      RoleTypes    @default(USER)
+  acls_id   String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+
+  UserRoles UserRoles[]
+  Acls      Acls         @relation(fields: [acls_id], references: [id])
+  AppAcls AppAcls[]
+}
+
+model UserRoles {
+  id      String @id @default(uuid())
+  user_id String
+  role_id String
+  User    User  @relation(fields: [user_id], references: [id])
+  Role    Roles  @relation(fields: [role_id], references: [id])
+
+  @@unique([user_id, role_id])
+}
+
+model Acls {
+  id                String  @id @default(uuid())
+  can_read          Boolean @default(true)
+  can_approve       Boolean @default(false)
+  can_edit_profile  Boolean @default(false)
+  can_delete        Boolean @default(false)
+  can_edit_settings Boolean @default(false)
+  weight            Int
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+  
+  Roles             Roles[]
+
+}
+
+model AppAcls {
+  id    String @id @default(uuid()) 
+  app_id String
+  role_id String
+  App Apps @relation(fields:[app_id], references:[id])
+  Role Roles @relation(fields:[role_id], references:[id])
+}
+
+model Sessions {
+  id    String @id @default(uuid()) 
+  owner_id String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+
+  User User @relation(fields:[owner_id], references:[id])
+}
+
+model Verification{
+  id    String @id @default(uuid()) 
+  owner_id String
+  kind Kind
+  code String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+
+  Owner User @relation(fields:[owner_id], references:[email])
+}
+
+
+enum Status {
+  BLOCKED
+  CLOSED
+  ACTIVE
+  DELETED
+}
+
+enum RoleTypes {
+  GUEST
+  USER
+  S_USER
+  ADMIN
+}
+
+enum Kind {
+  OTP
+  MAIL_CODE
+}

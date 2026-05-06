@@ -1,0 +1,8 @@
+node_modules
+build
+.env
+logs
+*.env
+.env.development
+.env.production
+.env.test
