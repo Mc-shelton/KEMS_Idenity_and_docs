@@ -1,6 +1,6 @@
 # Identity Service
 Users
-- [properties] Name, email, phone, password, thumbnail, campaign_id, status
+- [properties] Name, email, phone, password, agent_ref_id, thumbnail, campaign_id, status
 - [enums] status
 Roles
 - [properties] role, type, acls_id
@@ -55,7 +55,11 @@ inventory
 forms
 incidences
 Agents
-- [properties] name, 
+- [properties] campaign_id, unit_id, level_id, 
+agent_units
+- [properties] agent_id, unit_id, campaign_id, level_id
+AgentLevels
+- [propertiies] level, 
 
 
 
